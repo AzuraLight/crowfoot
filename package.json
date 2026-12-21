@@ -2,7 +2,7 @@
   "name": "crowfoot",
   "displayName": "Crowfoot — ERD from SQL",
   "description": "%extension.description%",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "publisher": "AzuraLight",
   "license": "MIT",
   "icon": "media/icon.png",

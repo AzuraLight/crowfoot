@@ -1,7 +1,9 @@
 import type { Table } from '../../src/parser/model.ts';
 import { prefixColor } from '../diagram/colors.ts';
 import type { Box } from '../diagram/layout.ts';
-import { HEADER_H, KEY_GAP, KEY_W, PAD_X, ROW_H, STRIP_H, TITLE_H, type TextWidth } from '../diagram/metrics.ts';
+import {
+  fitText, HEADER_H, KEY_GAP, KEY_W, NAME_GAP, PAD_X, ROW_H, STRIP_H, TITLE_H, type TextWidth,
+} from '../diagram/metrics.ts';
 import { el } from './svg.ts';
 import { attachTip } from './tooltip.ts';
 
@@ -63,8 +65,11 @@ export function renderTable(parent: Element, t: Table, box: Box): SVGGElement {
     const mid = y + ROW_H / 2;
     const role = [c.pk ? 'pk' : '', c.fk ? 'fk' : ''].join(' ');
     text(row, { class: `col-name ${role}`, x: PAD_X, y: mid }, c.name);
-    text(row, { class: `col-type ${role}`, x: box.w - PAD_X, y: mid, 'text-anchor': 'end' }, c.type);
-    if (c.pk) keyIcon(row, box.w - PAD_X - textWidth(c.type, 11) - KEY_GAP - KEY_W, mid);
+    const key = c.pk ? KEY_W + KEY_GAP : 0;
+    // Cut to the room the name leaves; the tooltip keeps the whole type.
+    const type = fitText(c.type, box.w - PAD_X * 2 - textWidth(c.name, 12, c.pk) - NAME_GAP - key, 11, textWidth);
+    text(row, { class: `col-type ${role}`, x: box.w - PAD_X, y: mid, 'text-anchor': 'end' }, type);
+    if (c.pk) keyIcon(row, box.w - PAD_X - textWidth(type, 11) - KEY_GAP - KEY_W, mid);
     const tip = [`${c.name}  ${c.type}`, c.nullable ? 'NULL' : 'NOT NULL'];
     if (c.comment) tip.push('', c.comment);
     attachTip(row, tip.join('\n'));

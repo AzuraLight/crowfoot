@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.1
+
+### Fixed
+
+- **A type too long for the table no longer runs over the column name.** It is cut with `…` to the
+  room the name leaves (as in sakila's `SET('Trailers','Commentaries',…)`); hovering the row shows
+  the whole type.
+
 ## 1.0.0
 
 Crowfoot is the successor of Midnight ERD, rewritten from scratch.
