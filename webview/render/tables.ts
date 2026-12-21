@@ -43,10 +43,10 @@ export function renderTable(parent: Element, t: Table, box: Box): SVGGElement {
   const g = el('g', { class: 'table-box' }, parent);
   placeTable(g, box);
   el('rect', { class: 'table-bg', width: box.w, height: box.h, rx: 6 }, g);
+  const color = prefixColor(t.name);
   el('path', {
-    class: 'table-strip',
+    class: color === undefined ? 'table-strip' : `table-strip strip-${color}`,
     d: `M0 6 a6 6 0 0 1 6 -6 H${box.w - 6} a6 6 0 0 1 6 6 V${STRIP_H} H0 Z`,
-    fill: prefixColor(t.name),
   }, g);
   el('rect', { class: 'table-header', y: STRIP_H, width: box.w, height: TITLE_H }, g);
   const title = text(g, { class: 'table-title', x: PAD_X, y: STRIP_H + TITLE_H / 2 + 1 }, t.name);

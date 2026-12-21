@@ -17,6 +17,17 @@ export interface Bounds {
   maxY: number;
 }
 
+/** Smallest rectangle holding every box and point; undefined when there are no boxes. */
+export function boundsOf(
+  boxes: { x: number; y: number; w: number; h: number }[],
+  points: { x: number; y: number }[],
+): Bounds | undefined {
+  if (boxes.length === 0) return undefined;
+  const xs = boxes.flatMap((b) => [b.x, b.x + b.w]).concat(points.map((p) => p.x));
+  const ys = boxes.flatMap((b) => [b.y, b.y + b.h]).concat(points.map((p) => p.y));
+  return { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+}
+
 const MIN_K = 0.2;
 const MAX_K = 2.5;
 /** Largest zoom a fit may choose, so a small diagram is not blown up. */

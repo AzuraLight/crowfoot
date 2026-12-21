@@ -1,5 +1,5 @@
 {
-  "extension.description": "",
+  "extension.description": ".sql 파일로 그리는 ERD: CREATE TABLE 문을 읽어 테이블과 관계를 까마귀발 표기법으로 보여 줍니다. MySQL, MariaDB, PostgreSQL, Oracle, SQLite, SQL Server를 지원합니다. DB 연결도 계정도 원격 측정도 없습니다.",
   "command.open.title": "다이어그램 보기",
   "command.category": "Crowfoot"
 }

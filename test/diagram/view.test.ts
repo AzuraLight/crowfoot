@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { fitView, zoomAt } from '../../webview/diagram/view.ts';
+import { boundsOf, fitView, zoomAt } from '../../webview/diagram/view.ts';
 
 test('fit: a large diagram is scaled down to the screen less 50 padding, centred horizontally, at the top', () => {
   const view = fitView({ minX: 0, minY: 0, maxX: 2000, maxY: 500 }, 1100, 700);
@@ -33,4 +33,19 @@ test('zoom keeps the point under the cursor in place', () => {
 test('zoom stays within 0.2 and 2.5', () => {
   assert.equal(zoomAt({ k: 2.4, x: 0, y: 0 }, 0, 0, 1.1).k, 2.5);
   assert.equal(zoomAt({ k: 0.21, x: 0, y: 0 }, 0, 0, 1 / 1.1).k, 0.2);
+});
+
+test('bounds: every box edge and every point counts; no boxes, no bounds', () => {
+  const boxes = [{ x: 0, y: 10, w: 100, h: 50 }, { x: 200, y: -20, w: 80, h: 40 }];
+  assert.deepEqual(boundsOf(boxes, []), { minX: 0, minY: -20, maxX: 280, maxY: 60 });
+  // a line routed outside the boxes widens the bounds
+  assert.deepEqual(boundsOf(boxes, [{ x: -30, y: 90 }]), { minX: -30, minY: -20, maxX: 280, maxY: 90 });
+  assert.equal(boundsOf([], [{ x: 0, y: 0 }]), undefined);
+});
+
+test('bounds: one box is its own bounds, and points inside it change nothing', () => {
+  const box = { x: -10, y: 5, w: 30, h: 20 };
+  const own = { minX: -10, minY: 5, maxX: 20, maxY: 25 };
+  assert.deepEqual(boundsOf([box], []), own);
+  assert.deepEqual(boundsOf([box], [{ x: 0, y: 10 }, { x: 20, y: 25 }]), own);
 });

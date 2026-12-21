@@ -11,9 +11,10 @@ import { layout, type Box } from './diagram/layout.ts';
 import { rowY, tableSize } from './diagram/metrics.ts';
 import { nudge } from './diagram/nudge.ts';
 import { route, type Link, type Point } from './diagram/route.ts';
-import { fitView } from './diagram/view.ts';
+import { boundsOf, fitView } from './diagram/view.ts';
 import { makeDraggable } from './render/drag.ts';
 import { renderEdge } from './render/edges.ts';
+import { exportSvg, toPng, type Picture } from './render/export.ts';
 import { el } from './render/svg.ts';
 import { placeTable, renderTable, textWidth } from './render/tables.ts';
 import { Viewport } from './render/viewport.ts';
@@ -40,8 +41,22 @@ let term = '';
 let refresh = () => {};
 /** Fits the view to what is shown in the current drawing; set by {@link draw}. */
 let fit = (_animate?: boolean) => {};
+/** The current drawing for export; set by {@link draw}. */
+let picture: () => Picture | undefined = () => undefined;
 /** Schema of the current drawing, redrawn by the reset button. */
 let current: Schema | undefined;
+
+/** Count texts translated by the extension, with `{0}` and `{1}` for the numbers. */
+interface Strings {
+  stats: string;
+  matches: string;
+}
+let strings: Strings = { stats: '', matches: '' };
+
+/** `template` with each `{i}` replaced by `args[i]`. */
+function fill(template: string, ...args: number[]): string {
+  return template.replace(/\{(\d+)\}/g, (_, i) => String(args[Number(i)]));
+}
 
 /** Table name → top-left corner, as stored by the extension. */
 type Saved = Record<string, { x: number; y: number }>;
@@ -62,14 +77,21 @@ function draw(schema: Schema, saved: Saved = {}) {
     vscode.postMessage({ type: 'saveLayout', layout: out });
   };
 
+  /** Line layer under the table layer, both appended to `parent`. */
+  const layers = (parent: Element) => ({
+    edgeLayer: el('g', { class: 'edge-layer' }, parent),
+    tableLayer: el('g', { class: 'table-layer' }, parent),
+  });
+  /** Draws every table at its box into `layer`, returning their groups in schema order. */
+  const drawTables = (layer: SVGGElement) => schema.tables.map((t) => renderTable(layer, t, boxes.get(t.name)!));
+  /** Draws every relation along its routed path into `layer`, returning their groups in schema order. */
+  const drawLines = (layer: SVGGElement) =>
+    schema.refs.map((r, i) => renderEdge(layer, r, tables.get(r.fromTable)!, paths[i]));
+
   root.replaceChildren();
-  const edgeLayer = el('g', { class: 'edge-layer' }, root);
-  const tableLayer = el('g', { class: 'table-layer' }, root);
+  const { edgeLayer, tableLayer } = layers(root);
   const groups = new Map<Box, SVGGElement>();
-  for (const t of schema.tables) {
-    const box = boxes.get(t.name)!;
-    groups.set(box, renderTable(tableLayer, t, box));
-  }
+  drawTables(tableLayer).forEach((g, i) => groups.set(boxes.get(schema.tables[i].name)!, g));
 
   let edgeGroups: SVGGElement[] = [];
   /** Table under the pointer (or being dragged), whose relations stand out. */
@@ -101,8 +123,8 @@ function draw(schema: Schema, saved: Saved = {}) {
       });
     }
     stats.textContent = match
-      ? `${match.tables.size} / ${schema.tables.length} matched`
-      : `${schema.tables.length} tables · ${schema.refs.length} relations`;
+      ? fill(strings.matches, match.tables.size, schema.tables.length)
+      : fill(strings.stats, schema.tables.length, schema.refs.length);
     edgeGroups.forEach((e, i) => {
       e.classList.toggle('hidden', !!focus && !focus.edges.has(i));
       e.classList.toggle('faded', !!match && !match.edges.has(i));
@@ -117,14 +139,24 @@ function draw(schema: Schema, saved: Saved = {}) {
   fit = (animate = true) => {
     const { focus, match } = shown();
     const only = focus ?? match;
-    const shownBoxes = [...boxes].filter(([n]) => !only || only.tables.has(n)).map(([, b]) => b);
-    if (shownBoxes.length === 0) return;
-    const points = paths.filter((_, i) => !only || only.edges.has(i)).flat();
-    const xs = shownBoxes.flatMap((b) => [b.x, b.x + b.w]).concat(points.map((p) => p.x));
-    const ys = shownBoxes.flatMap((b) => [b.y, b.y + b.h]).concat(points.map((p) => p.y));
-    const bounds = { minX: Math.min(...xs), minY: Math.min(...ys), maxX: Math.max(...xs), maxY: Math.max(...ys) };
+    const bounds = boundsOf(
+      [...boxes].filter(([n]) => !only || only.tables.has(n)).map(([, b]) => b),
+      paths.filter((_, i) => !only || only.edges.has(i)).flat(),
+    );
+    if (!bounds) return;
     const rect = svg.getBoundingClientRect();
     viewport.set(fitView(bounds, rect.width, rect.height), animate);
+  };
+
+  /** The whole diagram as a file: every table and line, none of the on-screen states. */
+  picture = () => {
+    const bounds = boundsOf([...boxes.values()], paths.flat());
+    if (!bounds) return undefined;
+    return exportSvg((parent) => {
+      const out = layers(parent);
+      drawLines(out.edgeLayer);
+      drawTables(out.tableLayer);
+    }, bounds);
   };
 
   let paths: Point[][] = [];
@@ -141,7 +173,7 @@ function draw(schema: Schema, saved: Saved = {}) {
     });
     paths = nudge(route([...boxes.values()], links));
     edgeLayer.replaceChildren();
-    edgeGroups = schema.refs.map((r, i) => renderEdge(edgeLayer, r, tables.get(r.fromTable)!, paths[i]));
+    edgeGroups = drawLines(edgeLayer);
     refresh();
   };
   drawEdges();
@@ -192,6 +224,18 @@ document.getElementById('reset')!.addEventListener('click', () => {
   draw(current);
   fit();
 });
+document.getElementById('export-svg')!.addEventListener('click', () => {
+  const p = picture();
+  if (p) vscode.postMessage({ type: 'export', format: 'svg', data: p.svg });
+});
+document.getElementById('export-png')!.addEventListener('click', async () => {
+  const p = picture();
+  if (p) vscode.postMessage({ type: 'export', format: 'png', data: await toPng(p) });
+});
+// The extension writes the data dictionary from the schema it parsed.
+document.getElementById('export-md')!.addEventListener('click', () => {
+  if (current?.tables.length) vscode.postMessage({ type: 'export', format: 'md' });
+});
 search.addEventListener('input', () => {
   term = search.value;
   refresh();
@@ -209,7 +253,9 @@ window.addEventListener('keydown', (e) => {
 });
 
 window.addEventListener('message', (event: MessageEvent) => {
-  if (event.data?.type === 'schema') draw(event.data.schema, event.data.layout);
+  if (event.data?.type !== 'schema') return;
+  strings = event.data.strings;
+  draw(event.data.schema, event.data.layout);
 });
 
 vscode.postMessage({ type: 'ready' });

@@ -14,12 +14,20 @@ export interface PageParts {
   script: string;
   /** Extra `<head>` markup, after the stylesheets. */
   head?: string;
+  /** Translates an English toolbar text: `vscode.l10n.t` in the panel, as-is in the demo. */
+  t: (english: string) => string;
 }
 
-/** Toolbar (search, fit, reset, counts), canvas and tooltip, loading `script` last. */
+/** `s` safe inside an HTML attribute. */
+function attr(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+/** Toolbar (search, fit, reset, export, counts), canvas and tooltip, loading `script` last. */
 export function pageHtml(p: PageParts): string {
   const csp = p.csp ? `\n  <meta http-equiv="Content-Security-Policy" content="${p.csp}" />` : '';
   const nonce = p.nonce ? ` nonce="${p.nonce}"` : '';
+  const t = (english: string) => attr(p.t(english));
   return `<!DOCTYPE html>
 <html>
 <head>
@@ -29,9 +37,12 @@ export function pageHtml(p: PageParts): string {
 </head>
 <body>
   <div id="toolbar">
-    <input id="search" type="text" placeholder="Search tables…" aria-label="Search tables…" />
-    <button id="fit" title="Fit to view" aria-label="Fit"><i class="codicon codicon-screen-full"></i></button>
-    <button id="reset" title="Reset layout" aria-label="Reset"><i class="codicon codicon-discard"></i></button>
+    <input id="search" type="text" placeholder="${t('Search tables…')}" aria-label="${t('Search tables…')}" />
+    <button id="fit" title="${t('Fit to view')}" aria-label="${t('Fit')}"><i class="codicon codicon-screen-full"></i></button>
+    <button id="reset" title="${t('Reset layout')}" aria-label="${t('Reset')}"><i class="codicon codicon-discard"></i></button>
+    <button id="export-png" class="text" title="${t('Export PNG')}">PNG</button>
+    <button id="export-svg" class="text" title="${t('Export SVG')}">SVG</button>
+    <button id="export-md" class="text" title="${t('Export data dictionary (Markdown)')}">MD</button>
     <span id="stats"></span>
   </div>
   <svg id="canvas" xmlns="http://www.w3.org/2000/svg"></svg>

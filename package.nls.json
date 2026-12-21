@@ -1,5 +1,5 @@
 {
-  "extension.description": "",
+  "extension.description": "An ERD from your .sql file: tables and relations in crow's-foot notation, read from CREATE TABLE statements for MySQL, MariaDB, PostgreSQL, Oracle, SQLite and SQL Server. No database connection, no account, no telemetry.",
   "command.open.title": "Show Diagram",
   "command.category": "Crowfoot"
 }

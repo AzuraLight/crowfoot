@@ -21,8 +21,9 @@ Open a file of `CREATE TABLE` statements and Crowfoot draws its tables and relat
 - **Relation lines that go around tables** — horizontal and vertical segments that keep clear of every table, with few bends. Lines that share a stretch are spread apart.
 - **Crow's-foot ends** — a foot for "many", a bar for "one", and a circle when the foreign key may be `NULL`. The parent end is always "one"; the child end is "one" only when its foreign key is the whole primary key.
 - **Primary and foreign keys at a glance** — primary-key columns have a key icon and a bold name; foreign-key columns are in the relation colour.
-- **Colour by name prefix** — tables that share a prefix (`order_…`, `user_…`) get the same colour strip.
-- **Refreshes on save** — save the `.sql` file and the diagram is drawn again.
+- **Colour by name prefix** — tables that share a prefix (`order_…`, `user_…`) get the same colour strip, in your theme's chart colours.
+- **Refreshes as you type** — edit the `.sql` file and the diagram is drawn again, without saving.
+- **English and Korean** — the toolbar and messages follow VS Code's display language.
 
 ### Moving around
 
@@ -38,6 +39,12 @@ Open a file of `CREATE TABLE` statements and Crowfoot draws its tables and relat
 - **Click a table** to show only it and its neighbours; click it again, click the background or press Esc to show everything.
 - **Search** table and column names; non-matching tables fade and matching columns are marked. Enter fits the view to the matches, Esc clears the search.
 - The toolbar shows the number of tables and relations, or of matches while searching.
+
+### Export
+
+- **PNG** and **SVG** of the whole diagram, as laid out, without hover, focus or search marks. The SVG carries its colours, so it looks the same outside VS Code.
+- **MD** — a Markdown data dictionary: per table its comment, its columns (type, key, `NULL`, comment) and the relations it starts.
+- Each asks where to save, starting next to the `.sql` file.
 
 ### What it reads
 
@@ -56,7 +63,7 @@ Open a file of `CREATE TABLE` statements and Crowfoot draws its tables and relat
 
 | Command | What it does |
 |---|---|
-| `Crowfoot: Show Diagram` | Opens the diagram of the current (or right-clicked) `.sql` file beside the editor. |
+| `Crowfoot: Show Diagram` | Opens the diagram of the current (or right-clicked) `.sql` file beside the editor. From the Command Palette with no `.sql` file open, it lists the workspace's `.sql` files to pick from. |
 
 ## Requirements
 

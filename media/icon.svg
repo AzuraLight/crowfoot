@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <rect width="256" height="256" rx="40" fill="#FFD400"/>
+  <!-- a crow's footprint, toes up: the crow's-foot "many" end, with the "one" bar across its leg -->
+  <g fill="none" stroke="#111111" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 136 L60 52 M128 136 L128 36 M128 136 L196 52"/>
+    <path d="M128 136 V220"/>
+    <path d="M92 184 H164"/>
+  </g>
+</svg>

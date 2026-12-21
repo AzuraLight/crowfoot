@@ -1,12 +1,13 @@
 import * as vscode from 'vscode';
+import { dataDictionary } from './markdown.ts';
 import { pageHtml } from './page.ts';
 import { parse } from './parser/parse.ts';
 
 /**
  * Opens a diagram panel beside the editor for `doc`. The webview asks for the
- * schema with a `ready` message; it is sent again whenever `doc` is saved,
+ * schema with a `ready` message; it is sent again 300 ms after `doc` changes,
  * together with the table positions last stored by a `saveLayout` message
- * (forgotten on `clearLayout`).
+ * (forgotten on `clearLayout`) and the translated count texts.
  */
 export function openPanel(context: vscode.ExtensionContext, doc: vscode.TextDocument) {
   const media = vscode.Uri.joinPath(context.extensionUri, 'media');
@@ -31,16 +32,54 @@ export function openPanel(context: vscode.ExtensionContext, doc: vscode.TextDocu
       type: 'schema',
       schema: parse(doc.getText()),
       layout: context.globalState.get(layoutKey),
+      strings: {
+        stats: vscode.l10n.t('{0} tables · {1} relations'),
+        matches: vscode.l10n.t('{0} / {1} matched'),
+      },
     });
-  const saved = vscode.workspace.onDidSaveTextDocument((d) => {
-    if (d.uri.toString() === doc.uri.toString()) send();
+  // Like VS Code's Markdown preview: the first edit starts a 300 ms timer and
+  // edits made before it fires are sent with it.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const changed = vscode.workspace.onDidChangeTextDocument((e) => {
+    if (e.document.uri.toString() !== doc.uri.toString() || timer) return;
+    timer = setTimeout(() => {
+      timer = undefined;
+      send();
+    }, 300);
   });
-  panel.onDidDispose(() => saved.dispose());
+  panel.onDidDispose(() => {
+    clearTimeout(timer);
+    changed.dispose();
+  });
   panel.webview.onDidReceiveMessage((msg) => {
     if (msg?.type === 'ready') send();
     else if (msg?.type === 'saveLayout') context.globalState.update(layoutKey, msg.layout);
     else if (msg?.type === 'clearLayout') context.globalState.update(layoutKey, undefined);
+    else if (msg?.type === 'export') {
+      const data = msg.format === 'md' ? dataDictionary(parse(doc.getText()), fileName(doc.uri)) : msg.data;
+      saveExport(doc.uri, msg.format, data);
+    }
   });
+}
+
+/**
+ * Asks where to save, starting next to `source` with its name, then writes `data`:
+ * a `data:image/png;base64,` URL for `png`, text for `svg` and `md`.
+ */
+async function saveExport(source: vscode.Uri, format: 'png' | 'svg' | 'md', data: string) {
+  const name = fileName(source).replace(/\.sql$/i, '');
+  const dir = source.with({ path: source.path.replace(/[^/]+$/, '') });
+  const target = await vscode.window.showSaveDialog({
+    defaultUri: vscode.Uri.joinPath(dir, `${name}.${format}`),
+    filters: { [format.toUpperCase()]: [format] },
+  });
+  if (!target) return;
+  const bytes =
+    format === 'png'
+      ? Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64')
+      : Buffer.from(data, 'utf8');
+  await vscode.workspace.fs.writeFile(target, bytes);
+  vscode.window.showInformationMessage(vscode.l10n.t('Exported to {0}', vscode.workspace.asRelativePath(target)));
 }
 
 function fileName(uri: vscode.Uri): string {
@@ -57,6 +96,8 @@ function html(webview: vscode.Webview, media: vscode.Uri, codicons: vscode.Uri):
   return pageHtml({
     csp: [
       `default-src 'none'`,
+      // PNG export draws the diagram's SVG from a data: URL onto a canvas
+      `img-src data:`,
       `font-src ${webview.cspSource}`,
       `style-src ${webview.cspSource}`,
       `script-src 'nonce-${nonce}'`,
@@ -65,6 +106,7 @@ function html(webview: vscode.Webview, media: vscode.Uri, codicons: vscode.Uri):
     style: uri(media, 'style.css'),
     icons: uri(codicons, 'codicon.css'),
     script: uri(media, 'webview.js'),
+    t: (english) => vscode.l10n.t(english),
   });
 }
 
