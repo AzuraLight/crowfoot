@@ -139,8 +139,8 @@ test('SQL Server: [dbo].[name], PRIMARY KEY CLUSTERED, GO separators, WITH CHECK
     REFERENCES [dbo].[Customers] ([CustomerID])
     GO`);
   assert.deepEqual(s.tables[0].columns, [
-    col('CustomerID', '[int]', { pk: true, nullable: false }),
-    col('Name', '[nvarchar](50)'),
+    col('CustomerID', 'int', { pk: true, nullable: false }),
+    col('Name', 'nvarchar(50)'),
   ]);
   assert.deepEqual(s.refs, [{ fromTable: 'Orders', fromCols: ['CustomerID'], toTable: 'Customers', toCols: ['CustomerID'] }]);
 });
@@ -154,6 +154,37 @@ test('comments and strings never read as SQL', () => {
       b int /* , c int */
     );`);
   assert.deepEqual(s.tables, [{ name: 't', columns: [col('a', 'varchar(10)'), col('b', 'int')] }]);
+});
+
+test('types: quoted type names unquoted, no space before (, array marks kept (Northwind, pagila)', () => {
+  const s = parse(`
+CREATE TABLE "Orders" (
+	"OrderID" "int" IDENTITY (1, 1) NOT NULL ,
+	"CustomerID" nchar (5) NULL ,
+	"Freight" "money" NULL CONSTRAINT "DF_Orders_Freight" DEFAULT (0),
+	special_features text[],
+	grid integer[3]
+);`);
+  assert.deepEqual(s.tables[0].columns.map((c) => c.type), ['int', 'nchar(5)', 'money', 'text[]', 'integer[3]']);
+});
+
+test('temporary tables in a MySQL procedure (sakila) or a PostgreSQL function (pagila) are not tables', () => {
+  const s = parse(`
+DELIMITER //
+CREATE PROCEDURE rewards_report (IN min_monthly_purchases TINYINT UNSIGNED)
+BEGIN
+    CREATE TEMPORARY TABLE tmpCustomer (customer_id SMALLINT UNSIGNED NOT NULL PRIMARY KEY);
+    DROP TABLE tmpCustomer;
+END //
+DELIMITER ;
+CREATE FUNCTION public.rewards_report(min_monthly_purchases integer) RETURNS SETOF public.customer
+    AS $_$
+BEGIN
+    CREATE TEMP TABLE tmpCustomer (customer_id INTEGER NOT NULL PRIMARY KEY);
+END
+$_$;
+CREATE TABLE customer (customer_id int PRIMARY KEY);`);
+  assert.deepEqual(s.tables.map((t) => t.name), ['customer']);
 });
 
 test('references to tables not in the file are dropped; names match case-insensitively', () => {

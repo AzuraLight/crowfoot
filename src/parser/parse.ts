@@ -68,15 +68,22 @@ export function parse(sql: string): Schema {
     return t.length;
   }
 
-  /** Splits the token range [from, to) on top-level commas. */
-  function split(from: number, to: number): [number, number][] {
-    const parts: [number, number][] = [];
+  /** Indices in [from, to) outside any parentheses opened in that range, parentheses excluded. */
+  function* topLevel(from: number, to: number): Generator<number> {
     let depth = 0;
-    let start = from;
     for (let i = from; i < to; i++) {
       if (punct(i, '(')) depth++;
       else if (punct(i, ')')) depth--;
-      else if (punct(i, ',') && depth === 0) {
+      else if (depth === 0) yield i;
+    }
+  }
+
+  /** Splits the token range [from, to) on top-level commas. */
+  function split(from: number, to: number): [number, number][] {
+    const parts: [number, number][] = [];
+    let start = from;
+    for (const i of topLevel(from, to)) {
+      if (punct(i, ',')) {
         parts.push([start, i]);
         start = i + 1;
       }
@@ -144,16 +151,22 @@ export function parse(sql: string): Schema {
   /** Reads a column definition in [from, to) into `table`. */
   function readColumn(table: Table, from: number, to: number) {
     if (!isName(from)) return;
-    let typeEnd = from + 1;
-    let depth = 0;
-    for (; typeEnd < to; typeEnd++) {
-      if (punct(typeEnd, '(')) depth++;
-      else if (punct(typeEnd, ')')) depth--;
-      else if (depth === 0 && wordIn(typeEnd, TYPE_END)) break;
+    let typeEnd = to;
+    for (const i of topLevel(from + 1, to)) {
+      if (wordIn(i, TYPE_END)) {
+        typeEnd = i;
+        break;
+      }
     }
-    const type = typeEnd > from + 1
-      ? sql.slice(t[from + 1].start, t[typeEnd - 1].end).replace(/\s+/g, ' ')
-      : '';
+    // Type as written, with quoted names unquoted (`[int]`, `"int"` → `int`; array
+    // marks such as `[]` and `[10]` stay) and gaps collapsed to one space, none
+    // before `(` (`nchar (5)` → `nchar(5)`).
+    let type = '';
+    for (let k = from + 1; k < typeEnd; k++) {
+      if (k > from + 1 && t[k].start > t[k - 1].end && !punct(k, '(')) type += ' ';
+      const quotedName = t[k].kind === 'quoted' && /^[\p{L}_]/u.test(t[k].text);
+      type += quotedName ? t[k].text : sql.slice(t[k].start, t[k].end);
+    }
     const column: Column = { name: t[from].text, type, pk: false, fk: false, nullable: true };
     for (let i = typeEnd; i < to; i++) {
       if (word(i, 'NOT') && word(i + 1, 'NULL')) column.nullable = false;
@@ -177,13 +190,17 @@ export function parse(sql: string): Schema {
   }
 
   /**
-   * Reads `… TABLE [IF NOT EXISTS] name ( … ) [options]`.
+   * Reads `… TABLE [IF NOT EXISTS] name ( … ) [options]`. Temporary tables
+   * (`TEMPORARY` / `TEMP`) are not part of the schema and are skipped.
    * @param i index after `CREATE`
    * @returns index to continue from.
    */
   function createTable(i: number): number {
-    while (t[i]?.kind === 'word' && !word(i, 'TABLE')) i++;
-    if (!word(i, 'TABLE')) return i;
+    let temporary = false;
+    for (; t[i]?.kind === 'word' && !word(i, 'TABLE'); i++) {
+      if (word(i, 'TEMPORARY') || word(i, 'TEMP')) temporary = true;
+    }
+    if (!word(i, 'TABLE') || temporary) return i;
     i++;
     if (word(i, 'IF') && word(i + 1, 'NOT') && word(i + 2, 'EXISTS')) i += 3;
     const name = readName(i);
