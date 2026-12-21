@@ -30,8 +30,9 @@ function drawEnd(parent: Element, at: Point, out: number, many: boolean, optiona
 /**
  * Draws a relation along `path` (child end first) with crow's-foot markers.
  * @param child the table holding the foreign key
+ * @returns the relation's group.
  */
-export function renderEdge(parent: Element, ref: Ref, child: Table, path: Point[]) {
+export function renderEdge(parent: Element, ref: Ref, child: Table, path: Point[]): SVGGElement {
   const g = el('g', { class: 'edge-group' }, parent);
   el('polyline', { class: 'edge', points: path.map((p) => `${p.x},${p.y}`).join(' ') }, g);
   const { many, optional } = cardinality(ref, child);
@@ -39,4 +40,5 @@ export function renderEdge(parent: Element, ref: Ref, child: Table, path: Point[
   const [b, b1] = [path[path.length - 1], path[path.length - 2]];
   drawEnd(g, a, Math.sign(a1.x - a.x), many, optional);
   drawEnd(g, b, Math.sign(b1.x - b.x), false, false);
+  return g;
 }

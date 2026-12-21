@@ -31,11 +31,3 @@ test('a pushed table pushes the table it reaches', () => {
   assert.deepEqual(first, box(120, 0));
   assert.deepEqual(second, box(240, 0));
 });
-
-test('the dragged table is skipped when it is also in the list', () => {
-  const moved = box(0, 0);
-  const other = box(90, 0);
-  clearAround(moved, [moved, other]);
-  assert.deepEqual(moved, box(0, 0));
-  assert.deepEqual(other, box(120, 0));
-});

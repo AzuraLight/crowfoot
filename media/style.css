@@ -8,11 +8,82 @@ html, body {
   background: var(--vscode-editor-background);
 }
 
-#canvas { display: block; width: 100%; height: 100%; cursor: grab; user-select: none; }
-#canvas.panning { cursor: grabbing; }
+#toolbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+  background: var(--vscode-sideBar-background, var(--vscode-editor-background));
+  border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
+  z-index: 10;
+  font-size: 12px;
+}
+#search {
+  font: inherit;
+  flex: 1 1 140px;
+  min-width: 54px;
+  color: var(--vscode-input-foreground, var(--vscode-foreground));
+  background: var(--vscode-input-background, transparent);
+  border: 1px solid var(--vscode-input-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.4)));
+  border-radius: 3px;
+  padding: 2px 6px;
+}
+#search::placeholder { color: var(--vscode-input-placeholderForeground, #888); }
+#toolbar button {
+  line-height: 1;
+  flex: 0 0 auto;
+  color: var(--vscode-button-secondaryForeground, var(--vscode-foreground));
+  background: var(--vscode-button-secondaryBackground, transparent);
+  border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.4));
+  border-radius: 3px;
+  padding: 2px 7px;
+  cursor: pointer;
+}
+#toolbar button:hover { background: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.15)); }
+#stats {
+  opacity: 0.65;
+  font-variant-numeric: tabular-nums;
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* narrow panel: drop the counts, keep the buttons */
+@media (max-width: 460px) {
+  #stats { display: none; }
+}
 
-.table-box { cursor: move; }
+#canvas {
+  position: fixed;
+  top: 34px;
+  left: 0;
+  width: 100%;
+  height: calc(100% - 34px);
+  display: block;
+  cursor: grab;
+  user-select: none;
+}
+#canvas.panning { cursor: grabbing; }
+/* fit glides; panning and zooming do not (the class is only on while a fit settles) */
+#canvas > g.animated { transition: transform 0.34s cubic-bezier(0.4, 0, 0.2, 1); }
+
+.table-box { cursor: move; transition: opacity 0.2s ease; }
+.table-box.dim { opacity: 0.15; }
 .table-box.dragging { cursor: grabbing; }
+
+/* focus shows only the clicked table's neighbours; search fades the rest */
+.table-box.hidden, .edge-group.hidden { display: none; }
+.table-box.faded { opacity: 0.13; }
+.edge-group.faded { opacity: 0.05; }
+.table-box.focused .table-bg { stroke: var(--vscode-focusBorder, #4ea1ff); stroke-width: 2; }
+.col-row.col-match .row-hit { fill: var(--vscode-editor-findMatchHighlightBackground, rgba(234, 179, 8, 0.28)); }
+.col-row.col-match .col-name { font-weight: 700; }
 .table-bg {
   fill: var(--vscode-editorWidget-background, var(--vscode-editor-background));
   stroke: var(--vscode-panel-border, rgba(128, 128, 128, 0.5));
@@ -26,6 +97,8 @@ html, body {
 .col-name.pk { font-weight: 700; }
 .col-type { fill: var(--vscode-descriptionForeground, #888); font-size: 11px; }
 .col-name.fk, .col-type.fk { fill: var(--vscode-charts-blue, #4ea1ff); }
+.table-title.has-comment { cursor: help; }
+.row-hit { fill: transparent; }
 .key-icon { fill: none; stroke: var(--vscode-descriptionForeground, #888); stroke-width: 1.5; }
 
 .edge {
@@ -41,3 +114,25 @@ html, body {
   opacity: 0.85;
 }
 .marker.zero { fill: var(--vscode-editorWidget-background, var(--vscode-editor-background)); }
+
+/* relations of the table under the pointer; the rest dimmed */
+.edge-group { transition: opacity 0.2s ease; }
+.edge-group.dim { opacity: 0.1; }
+.edge-group.active .edge { stroke: var(--vscode-charts-orange, #ff9d4e); opacity: 0.9; stroke-width: 2.4; }
+.edge-group.active .marker { stroke: var(--vscode-charts-orange, #ff9d4e); opacity: 1; }
+
+#tooltip {
+  position: fixed;
+  max-width: 320px;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  background: var(--vscode-editorHoverWidget-background, #252526);
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  border: 1px solid var(--vscode-editorHoverWidget-border, rgba(128, 128, 128, 0.4));
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 20;
+  white-space: pre-wrap;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}

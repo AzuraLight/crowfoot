@@ -13,12 +13,12 @@ const GAP = MARGIN * 2;
  * Moves every table in `others` that comes within {@link GAP} of `moved` just
  * far enough out of its way, along the axis that needs the shorter move and away
  * from `moved`'s centre. A pushed table then pushes the tables it reaches the same
- * way. `moved` never moves, and each other table moves at most once.
+ * way. Each table in `others` moves at most once. `others` must not contain `moved`.
  * Mutates the boxes in `others`.
  */
 export function clearAround(moved: Box, others: Box[]): void {
   const pushers = [moved];
-  const free = new Set(others.filter((b) => b !== moved));
+  const free = new Set(others);
   for (let i = 0; i < pushers.length; i++) {
     const p = pushers[i];
     for (const b of free) {

@@ -3,6 +3,7 @@ import { prefixColor } from '../diagram/colors.ts';
 import type { Box } from '../diagram/layout.ts';
 import { HEADER_H, KEY_GAP, KEY_W, PAD_X, ROW_H, STRIP_H, TITLE_H, type TextWidth } from '../diagram/metrics.ts';
 import { el } from './svg.ts';
+import { attachTip } from './tooltip.ts';
 
 const measureContext = document.createElement('canvas').getContext('2d')!;
 const fontFamily = getComputedStyle(document.body).fontFamily || 'sans-serif';
@@ -13,8 +14,11 @@ export const textWidth: TextWidth = (text, size, bold = false) => {
   return measureContext.measureText(text).width;
 };
 
+/** Adds a vertically centred `<text>` holding `content` and returns it. */
 function text(parent: Element, attrs: Record<string, string | number>, content: string) {
-  el('text', { 'dominant-baseline': 'central', ...attrs }, parent).textContent = content;
+  const t = el('text', { 'dominant-baseline': 'central', ...attrs }, parent);
+  t.textContent = content;
+  return t;
 }
 
 /** Key icon in a {@link KEY_W} square whose left edge is `x`, centred on `y`. */
@@ -24,14 +28,20 @@ function keyIcon(parent: Element, x: number, y: number) {
   el('path', { d: 'M7 7 H13 M11 7 V10 M13 7 V9' }, g);
 }
 
+/** Moves a table's group to the top-left corner of `box`. */
+export function placeTable(g: SVGGElement, box: Box) {
+  g.setAttribute('transform', `translate(${box.x},${box.y})`);
+}
+
 /**
  * Draws one table: a strip in the name-prefix colour, the name, then a row per
  * column with the name on the left and [key icon] type on the right. Primary-key
  * names are bold; foreign-key names and types are in the relation colour.
- * Returns the table's group, placed with a `translate` transform.
+ * Returns the table's group, placed with {@link placeTable}.
  */
 export function renderTable(parent: Element, t: Table, box: Box): SVGGElement {
-  const g = el('g', { class: 'table-box', transform: `translate(${box.x},${box.y})` }, parent);
+  const g = el('g', { class: 'table-box' }, parent);
+  placeTable(g, box);
   el('rect', { class: 'table-bg', width: box.w, height: box.h, rx: 6 }, g);
   el('path', {
     class: 'table-strip',
@@ -39,16 +49,25 @@ export function renderTable(parent: Element, t: Table, box: Box): SVGGElement {
     fill: prefixColor(t.name),
   }, g);
   el('rect', { class: 'table-header', y: STRIP_H, width: box.w, height: TITLE_H }, g);
-  text(g, { class: 'table-title', x: PAD_X, y: STRIP_H + TITLE_H / 2 + 1 }, t.name);
+  const title = text(g, { class: 'table-title', x: PAD_X, y: STRIP_H + TITLE_H / 2 + 1 }, t.name);
+  if (t.comment) {
+    title.classList.add('has-comment');
+    attachTip(title, `${t.name}\n\n${t.comment}`);
+  }
 
   t.columns.forEach((c, i) => {
     const y = HEADER_H + i * ROW_H;
     if (i > 0) el('line', { class: 'row-sep', x1: 0, y1: y, x2: box.w, y2: y }, g);
+    const row = el('g', { class: 'col-row' }, g);
+    el('rect', { class: 'row-hit', x: 1, y, width: box.w - 2, height: ROW_H }, row);
     const mid = y + ROW_H / 2;
     const role = [c.pk ? 'pk' : '', c.fk ? 'fk' : ''].join(' ');
-    text(g, { class: `col-name ${role}`, x: PAD_X, y: mid }, c.name);
-    text(g, { class: `col-type ${role}`, x: box.w - PAD_X, y: mid, 'text-anchor': 'end' }, c.type);
-    if (c.pk) keyIcon(g, box.w - PAD_X - textWidth(c.type, 11) - KEY_GAP - KEY_W, mid);
+    text(row, { class: `col-name ${role}`, x: PAD_X, y: mid }, c.name);
+    text(row, { class: `col-type ${role}`, x: box.w - PAD_X, y: mid, 'text-anchor': 'end' }, c.type);
+    if (c.pk) keyIcon(row, box.w - PAD_X - textWidth(c.type, 11) - KEY_GAP - KEY_W, mid);
+    const tip = [`${c.name}  ${c.type}`, c.nullable ? 'NULL' : 'NOT NULL'];
+    if (c.comment) tip.push('', c.comment);
+    attachTip(row, tip.join('\n'));
   });
   return g;
 }
