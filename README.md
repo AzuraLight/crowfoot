@@ -4,6 +4,8 @@ An ERD from your `.sql` file, right in VS Code — **free, MIT, no account, no t
 
 Open a file of `CREATE TABLE` statements and Crowfoot draws its tables and relations in crow's-foot notation. No database connection: it reads the SQL text.
 
+![Hovering a table to bring out its relations, reading a column's tooltip, clicking a table to show only its neighbours, then searching for "ord" and fitting the view to the matches](docs/images/tour.gif)
+
 ## Why Crowfoot
 
 - **Reads the file you already have.** A schema dump or migration file is enough; nothing to connect to.
@@ -25,8 +27,17 @@ Open a file of `CREATE TABLE` statements and Crowfoot draws its tables and relat
 ### Moving around
 
 - **Pan** by dragging the background; **zoom** with the wheel, around the cursor (20 % to 250 %).
-- **Fits the panel** when it opens.
+- **Fits the panel** when it opens; the fit button fits it again.
 - **Drag a table** to move it. Tables in its way are pushed aside while you drag and go back to their places when you move on; the lines follow.
+- **Positions are kept** per file, across saves and restarts. The reset button lays the tables out afresh.
+
+### Finding your way
+
+- **Hover a table** — it, the tables it is related to and their lines stand out; the rest fades. The lines turn orange.
+- **Hover a column or a table name** — a tooltip shows the column's type, `NULL` / `NOT NULL` and comment, or the table's comment.
+- **Click a table** to show only it and its neighbours; click it again, click the background or press Esc to show everything.
+- **Search** table and column names; non-matching tables fade and matching columns are marked. Enter fits the view to the matches, Esc clears the search.
+- The toolbar shows the number of tables and relations, or of matches while searching.
 
 ### What it reads
 
@@ -53,7 +64,6 @@ Open a file of `CREATE TABLE` statements and Crowfoot draws its tables and relat
 
 ## Limitations
 
-- Table positions you set by dragging are not kept: saving the file or reopening the diagram lays the tables out again.
 - A diagram shows one file; tables split over several files are not combined.
 
 ## Contributing
@@ -74,3 +84,5 @@ Bug reports and PRs welcome at [github.com/AzuraLight/crowfoot/issues](https://g
 ## License
 
 [MIT](LICENSE) © AzuraLight
+
+Toolbar and tab icons are [Codicons](https://github.com/microsoft/vscode-codicons) © Microsoft Corporation; the tab icon is recoloured for light and dark themes, the rest is used unmodified. The icons are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the stylesheet under the [MIT License](https://github.com/microsoft/vscode-codicons/blob/main/LICENSE-CODE).

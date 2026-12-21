@@ -1,5 +1,9 @@
 .vscode
-node_modules
+.gitignore
+.github/**
+node_modules/**
+!node_modules/@vscode/codicons/dist/codicon.css
+!node_modules/@vscode/codicons/dist/codicon.ttf
 src/
 webview/
 test/
@@ -10,3 +14,5 @@ PLAN.md
 *.vsix
 sample.sql
 docs/
+tools/
+out-demo/
