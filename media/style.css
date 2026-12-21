@@ -1,0 +1,43 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--vscode-font-family);
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+}
+
+#canvas { display: block; width: 100%; height: 100%; cursor: grab; user-select: none; }
+#canvas.panning { cursor: grabbing; }
+
+.table-box { cursor: move; }
+.table-box.dragging { cursor: grabbing; }
+.table-bg {
+  fill: var(--vscode-editorWidget-background, var(--vscode-editor-background));
+  stroke: var(--vscode-panel-border, rgba(128, 128, 128, 0.5));
+  stroke-width: 1;
+}
+.table-header { fill: #8aa0b6; fill-opacity: 0.16; }
+.table-title { fill: var(--vscode-foreground); font-weight: 700; font-size: 13px; }
+.row-sep { stroke: var(--vscode-panel-border, rgba(128, 128, 128, 0.18)); stroke-width: 1; }
+
+.col-name { fill: var(--vscode-foreground); font-size: 12px; }
+.col-name.pk { font-weight: 700; }
+.col-type { fill: var(--vscode-descriptionForeground, #888); font-size: 11px; }
+.col-name.fk, .col-type.fk { fill: var(--vscode-charts-blue, #4ea1ff); }
+.key-icon { fill: none; stroke: var(--vscode-descriptionForeground, #888); stroke-width: 1.5; }
+
+.edge {
+  fill: none;
+  stroke: var(--vscode-charts-blue, #4ea1ff);
+  stroke-width: 1.5;
+  opacity: 0.65;
+}
+.marker {
+  stroke: var(--vscode-charts-blue, #4ea1ff);
+  stroke-width: 1.5;
+  fill: none;
+  opacity: 0.85;
+}
+.marker.zero { fill: var(--vscode-editorWidget-background, var(--vscode-editor-background)); }

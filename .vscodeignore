@@ -1,0 +1,12 @@
+.vscode
+node_modules
+src/
+webview/
+test/
+tsconfig.json
+esbuild.js
+PLAN.md
+**/*.map
+*.vsix
+sample.sql
+docs/
